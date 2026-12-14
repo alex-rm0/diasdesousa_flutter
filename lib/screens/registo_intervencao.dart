@@ -225,6 +225,14 @@ class _RegistoIntervencaoScreenState extends State<RegistoIntervencaoScreen> {
 
   // ---------------- Interface ----------------
 
+  double get _largura => MediaQuery.sizeOf(context).width;
+
+  /// Tablet na vertical ou janela pequena.
+  bool get _estreito => _largura < 900;
+
+  /// Telemóvel.
+  bool get _telemovel => _largura < 600;
+
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
@@ -243,7 +251,9 @@ class _RegistoIntervencaoScreenState extends State<RegistoIntervencaoScreen> {
             ];
             final direita = [_cartaoCustos()];
             return SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(24, 20, 24, 32),
+              padding: _telemovel
+                  ? const EdgeInsets.fromLTRB(12, 12, 12, 24)
+                  : const EdgeInsets.fromLTRB(24, 20, 24, 32),
               child: Center(
                 child: ConstrainedBox(
                   constraints: const BoxConstraints(maxWidth: 1400),
@@ -280,52 +290,66 @@ class _RegistoIntervencaoScreenState extends State<RegistoIntervencaoScreen> {
 
   PreferredSizeWidget _barraSuperior() {
     return AppBar(
-      toolbarHeight: 72,
       backgroundColor: Colors.white,
       surfaceTintColor: Colors.transparent,
       shape: const Border(bottom: BorderSide(color: Cores.linha)),
-      titleSpacing: 24,
+      toolbarHeight: _telemovel ? 64 : 72,
+      titleSpacing: _telemovel ? 12 : 24,
       title: Row(
         children: [
-          Image.asset('assets/devlop_logo.png', height: 30),
+          Image.asset('assets/devlop_logo.png', height: _telemovel ? 22 : 30),
           Container(
             width: 1,
             height: 32,
             color: Cores.linha,
-            margin: const EdgeInsets.symmetric(horizontal: 18),
+            margin: EdgeInsets.symmetric(horizontal: _telemovel ? 10 : 18),
           ),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Text(
-                'Registo de intervenção',
-                style: TextStyle(fontWeight: FontWeight.w700, fontSize: 20),
-              ),
-              Text(
-                'Assistências Técnicas · ${i.numeroProcesso}',
-                style: const TextStyle(fontSize: 13, color: Cores.textoSecundario),
-              ),
-            ],
+          Flexible(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Registo de intervenção',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(fontWeight: FontWeight.w700, fontSize: _telemovel ? 16 : 20),
+                ),
+                Text(
+                  _telemovel ? i.numeroProcesso : 'Assistências Técnicas · ${i.numeroProcesso}',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontSize: 13, color: Cores.textoSecundario),
+                ),
+              ],
+            ),
           ),
         ],
       ),
       actions: [
         if (i.rascunhoGuardadoEm != null)
           Padding(
-            padding: const EdgeInsets.only(right: 16),
-            child: Row(
-              children: [
-                const Icon(Icons.cloud_done_outlined, size: 18, color: Cores.textoSecundario),
-                const SizedBox(width: 6),
-                Text(
-                  'Rascunho guardado às ${hora(i.rascunhoGuardadoEm!)}',
-                  style: const TextStyle(color: Cores.textoSecundario),
-                ),
-              ],
+            padding: EdgeInsets.only(right: _telemovel ? 8 : 16),
+            child: Tooltip(
+              message: 'Rascunho guardado às ${hora(i.rascunhoGuardadoEm!)}',
+              child: Row(
+                children: [
+                  const Icon(Icons.cloud_done_outlined, size: 18, color: Cores.textoSecundario),
+                  if (!_estreito) ...[
+                    const SizedBox(width: 6),
+                    Text(
+                      'Rascunho guardado às ${hora(i.rascunhoGuardadoEm!)}',
+                      style: const TextStyle(color: Cores.textoSecundario),
+                    ),
+                  ] else if (!_telemovel) ...[
+                    const SizedBox(width: 6),
+                    Text(hora(i.rascunhoGuardadoEm!), style: const TextStyle(color: Cores.textoSecundario)),
+                  ],
+                ],
+              ),
             ),
           ),
         Padding(
-          padding: const EdgeInsets.only(right: 24),
+          padding: EdgeInsets.only(right: _telemovel ? 12 : 24),
           child: Tooltip(
             message: 'Toque para simular ${i.semRede ? 'a ligação' : 'a perda de rede'}',
             child: InkWell(
@@ -333,7 +357,7 @@ class _RegistoIntervencaoScreenState extends State<RegistoIntervencaoScreen> {
               onTap: i.alternarRede,
               child: AnimatedContainer(
                 duration: const Duration(milliseconds: 250),
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+                padding: EdgeInsets.symmetric(horizontal: _telemovel ? 10 : 14, vertical: 9),
                 decoration: BoxDecoration(
                   color: i.semRede ? Cores.laranjaClaro : Cores.verdeClaro,
                   borderRadius: BorderRadius.circular(30),
@@ -346,14 +370,17 @@ class _RegistoIntervencaoScreenState extends State<RegistoIntervencaoScreen> {
                       size: 18,
                       color: i.semRede ? Cores.laranja : Cores.verde,
                     ),
-                    const SizedBox(width: 8),
-                    Text(
-                      i.semRede ? 'Sem rede — guardado no dispositivo' : 'Online — sincronizado',
-                      style: TextStyle(
-                        fontWeight: FontWeight.w600,
-                        color: i.semRede ? const Color(0xFFB04A00) : Cores.verde,
+                    if (!_telemovel) const SizedBox(width: 8),
+                    if (!_telemovel)
+                      Text(
+                        i.semRede
+                            ? (_estreito ? 'Sem rede' : 'Sem rede — guardado no dispositivo')
+                            : (_estreito ? 'Online' : 'Online — sincronizado'),
+                        style: TextStyle(
+                          fontWeight: FontWeight.w600,
+                          color: i.semRede ? const Color(0xFFB04A00) : Cores.verde,
+                        ),
                       ),
-                    ),
                   ],
                 ),
               ),
@@ -384,11 +411,15 @@ class _RegistoIntervencaoScreenState extends State<RegistoIntervencaoScreen> {
           border: Border(left: BorderSide(color: Cores.laranja, width: 6)),
         ),
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(28, 18, 22, 20),
+          padding: _telemovel
+              ? const EdgeInsets.fromLTRB(20, 16, 16, 18)
+              : const EdgeInsets.fromLTRB(28, 18, 22, 20),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Row(
+              Wrap(
+                crossAxisAlignment: WrapCrossAlignment.center,
+                runSpacing: 6,
                 children: [
                   const Text('Processo', style: TextStyle(color: Cores.textoSecundario)),
                   const SizedBox(width: 10),
@@ -409,7 +440,7 @@ class _RegistoIntervencaoScreenState extends State<RegistoIntervencaoScreen> {
               const SizedBox(height: 16),
               LayoutBuilder(
                 builder: (context, c) {
-                  final colunas = c.maxWidth >= 900 ? 3 : 2;
+                  final colunas = c.maxWidth >= 900 ? 3 : (c.maxWidth >= 480 ? 2 : 1);
                   final largura = (c.maxWidth - 28 * (colunas - 1)) / colunas;
                   return Wrap(
                     spacing: 28,
@@ -588,30 +619,35 @@ class _RegistoIntervencaoScreenState extends State<RegistoIntervencaoScreen> {
             padding: const EdgeInsets.fromLTRB(14, 12, 6, 12),
             child: Row(
               children: [
-                Container(
-                  width: 44,
-                  height: 44,
-                  decoration: BoxDecoration(
-                    color: l.mostrarCliente ? Cores.laranjaClaro : Colors.white,
-                    borderRadius: BorderRadius.circular(12),
+                if (!_telemovel) ...[
+                  Container(
+                    width: 44,
+                    height: 44,
+                    decoration: BoxDecoration(
+                      color: l.mostrarCliente ? Cores.laranjaClaro : Colors.white,
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Icon(
+                      l.tipo.icone,
+                      color: l.mostrarCliente ? Cores.laranja : Cores.textoSecundario,
+                    ),
                   ),
-                  child: Icon(l.tipo.icone, color: l.mostrarCliente ? Cores.laranja : Cores.textoSecundario),
-                ),
-                const SizedBox(width: 14),
+                  const SizedBox(width: 14),
+                ],
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
                         l.descricao,
-                        maxLines: 1,
+                        maxLines: _telemovel ? 2 : 1,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 15),
                       ),
                       const SizedBox(height: 3),
                       Text(
-                        '${l.tipo.nome} · ${l.detalhe}',
-                        maxLines: 1,
+                        _telemovel ? l.detalhe : '${l.tipo.nome} · ${l.detalhe}',
+                        maxLines: _telemovel ? 2 : 1,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(color: Cores.textoSecundario, fontSize: 13),
                       ),
@@ -643,11 +679,14 @@ class _RegistoIntervencaoScreenState extends State<RegistoIntervencaoScreen> {
                     ],
                   ),
                 ),
-                IconButton(
-                  tooltip: 'Apagar linha',
-                  onPressed: () => _apagarLinha(l),
-                  icon: const Icon(Icons.delete_outline, color: Cores.textoSecundario),
-                ),
+                if (!_telemovel)
+                  IconButton(
+                    tooltip: 'Apagar linha',
+                    onPressed: () => _apagarLinha(l),
+                    icon: const Icon(Icons.delete_outline, color: Cores.textoSecundario),
+                  )
+                else
+                  const SizedBox(width: 6),
               ],
             ),
           ),
@@ -674,17 +713,24 @@ class _RegistoIntervencaoScreenState extends State<RegistoIntervencaoScreen> {
           const Padding(padding: EdgeInsets.symmetric(vertical: 12), child: Divider(height: 1)),
           Row(
             children: [
-              const Text('Valor a cobrar', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
-              if (i.emGarantia) ...[
-                const SizedBox(width: 10),
-                const _Etiqueta(
-                  'Ao abrigo da garantia',
-                  Cores.azul,
-                  Colors.white,
-                  icone: Icons.verified_user_outlined,
+              Expanded(
+                child: Wrap(
+                  spacing: 10,
+                  runSpacing: 6,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    const Text('Valor a cobrar', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+                    if (i.emGarantia)
+                      const _Etiqueta(
+                        'Ao abrigo da garantia',
+                        Cores.azul,
+                        Colors.white,
+                        icone: Icons.verified_user_outlined,
+                      ),
+                  ],
                 ),
-              ],
-              const Spacer(),
+              ),
+              const SizedBox(width: 12),
               Text(
                 euros(i.valorACobrar),
                 style: TextStyle(
@@ -793,39 +839,128 @@ class _RegistoIntervencaoScreenState extends State<RegistoIntervencaoScreen> {
   }
 
   Widget _barraAcoes() {
+    final total = Text(
+      euros(i.valorACobrar),
+      style: TextStyle(
+        fontWeight: FontWeight.w800,
+        fontSize: 18,
+        color: i.emGarantia ? Cores.azul : Cores.laranja,
+      ),
+    );
     return Container(
       decoration: const BoxDecoration(
         color: Colors.white,
         border: Border(top: BorderSide(color: Cores.linha)),
+        boxShadow: [BoxShadow(color: Color(0x14000000), blurRadius: 12, offset: Offset(0, -2))],
       ),
-      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
+      padding: EdgeInsets.symmetric(horizontal: _telemovel ? 12 : 24, vertical: _estreito ? 10 : 14),
       child: SafeArea(
         top: false,
-        child: Row(
-          children: [
-            Text(
-              'A cobrar: ${euros(i.valorACobrar)}',
-              style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16),
-            ),
-            const Spacer(),
-            OutlinedButton.icon(
-              onPressed: _guardarRascunho,
-              icon: const Icon(Icons.save_outlined),
-              label: const Text('Guardar rascunho'),
-            ),
-            const SizedBox(width: 12),
-            OutlinedButton.icon(
-              onPressed: _preVisualizar,
-              icon: const Icon(Icons.visibility_outlined),
-              label: const Text('Pré-visualizar relatório'),
-            ),
-            const SizedBox(width: 12),
-            FilledButton.icon(
-              onPressed: _concluir,
-              icon: const Icon(Icons.check),
-              label: const Text('Concluir'),
-            ),
-          ],
+        child: LayoutBuilder(
+          builder: (context, c) {
+            // Ecrã largo: tudo numa linha.
+            if (c.maxWidth >= 820) {
+              return Row(
+                children: [
+                  const Text('A cobrar: ', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 16)),
+                  total,
+                  const Spacer(),
+                  OutlinedButton.icon(
+                    onPressed: _guardarRascunho,
+                    icon: const Icon(Icons.save_outlined),
+                    label: const Text('Guardar rascunho'),
+                  ),
+                  const SizedBox(width: 12),
+                  OutlinedButton.icon(
+                    onPressed: _preVisualizar,
+                    icon: const Icon(Icons.visibility_outlined),
+                    label: const Text('Pré-visualizar relatório'),
+                  ),
+                  const SizedBox(width: 12),
+                  FilledButton.icon(
+                    onPressed: _concluir,
+                    icon: const Icon(Icons.check),
+                    label: const Text('Concluir'),
+                  ),
+                ],
+              );
+            }
+            // Ecrã pequeno: total em cima, botões por baixo a ocupar a largura.
+            final compacto = c.maxWidth < 520;
+            const estiloCompacto = ButtonStyle(
+              padding: WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: 12, vertical: 16)),
+            );
+            return Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  children: [
+                    const Text('A cobrar', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 15)),
+                    if (i.emGarantia) ...[
+                      const SizedBox(width: 8),
+                      const Icon(Icons.verified_user_outlined, size: 18, color: Cores.azul),
+                    ],
+                    const Spacer(),
+                    total,
+                  ],
+                ),
+                const SizedBox(height: 10),
+                Row(
+                  children: [
+                    if (compacto) ...[
+                      IconButton.outlined(
+                        tooltip: 'Guardar rascunho',
+                        onPressed: _guardarRascunho,
+                        icon: const Icon(Icons.save_outlined),
+                        style: IconButton.styleFrom(
+                          minimumSize: const Size(52, 52),
+                          side: const BorderSide(color: Cores.linha),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      IconButton.outlined(
+                        tooltip: 'Pré-visualizar relatório',
+                        onPressed: _preVisualizar,
+                        icon: const Icon(Icons.visibility_outlined),
+                        style: IconButton.styleFrom(
+                          minimumSize: const Size(52, 52),
+                          side: const BorderSide(color: Cores.linha),
+                        ),
+                      ),
+                    ] else ...[
+                      Expanded(
+                        child: OutlinedButton.icon(
+                          style: estiloCompacto,
+                          onPressed: _guardarRascunho,
+                          icon: const Icon(Icons.save_outlined),
+                          label: const Text('Rascunho'),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: OutlinedButton.icon(
+                          style: estiloCompacto,
+                          onPressed: _preVisualizar,
+                          icon: const Icon(Icons.visibility_outlined),
+                          label: const Text('Relatório'),
+                        ),
+                      ),
+                    ],
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: FilledButton.icon(
+                        style: estiloCompacto,
+                        onPressed: _concluir,
+                        icon: const Icon(Icons.check),
+                        label: const Text('Concluir'),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            );
+          },
         ),
       ),
     );
@@ -845,9 +980,11 @@ class _Seccao extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // No telemóvel, o botão da secção passa para baixo do título.
+    final telemovel = MediaQuery.sizeOf(context).width < 600;
     return Card(
       child: Padding(
-        padding: const EdgeInsets.all(22),
+        padding: EdgeInsets.all(telemovel ? 16 : 22),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -865,9 +1002,13 @@ class _Seccao extends StatelessWidget {
                     ],
                   ),
                 ),
-                ?acao,
+                if (!telemovel) ?acao,
               ],
             ),
+            if (telemovel && acao != null) ...[
+              const SizedBox(height: 12),
+              Align(alignment: Alignment.centerLeft, child: acao),
+            ],
             const SizedBox(height: 18),
             child,
           ],
